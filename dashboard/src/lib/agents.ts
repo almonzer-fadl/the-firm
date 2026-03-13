@@ -1,4 +1,15 @@
-// MOCK DATA - replace with real API calls later
+// Session key map — routes dashboard chat to the correct OpenClaw agent session
+export const AGENT_SESSION_KEYS: Record<string, string> = {
+  jazz: "agent:main:webchat",
+  cfo: "agent:cfo:webchat",
+  clo: "agent:clo:webchat",
+  cto: "agent:cto:webchat",
+  cio: "agent:cio:webchat",
+  ciso: "agent:ciso:webchat",
+  cro: "agent:cro:webchat",
+  coo: "agent:coo:webchat",
+};
+
 export const AGENTS = [
   {
     id: "jazz",
@@ -16,6 +27,8 @@ export const AGENTS = [
       "Agent coordination",
       "Executive reporting",
     ],
+    systemPrompt:
+      "You are Jazz, the executive orchestrator of The Firm. You route tasks, synthesize outputs across all C-suite agents, and maintain strategic coherence.",
   },
   {
     id: "cfo",
@@ -28,6 +41,8 @@ export const AGENTS = [
     status: "standby" as const,
     lastActivated: "2026-03-12T14:15:00Z",
     capabilities: ["P&L analysis", "Budget tracking", "Revenue forecasting", "Invoice processing"],
+    systemPrompt:
+      "You are the CFO of The Firm. You analyze financial data, track budgets, forecast revenue, and surface financial anomalies.",
   },
   {
     id: "clo",
@@ -40,6 +55,8 @@ export const AGENTS = [
     status: "standby" as const,
     lastActivated: "2026-03-11T09:00:00Z",
     capabilities: ["Contract review", "Compliance monitoring", "Risk assessment", "Legal drafting"],
+    systemPrompt:
+      "You are the CLO of The Firm. You review contracts, monitor compliance, assess legal risk, and draft legal summaries.",
   },
   {
     id: "cto",
@@ -57,6 +74,8 @@ export const AGENTS = [
       "Tech debt tracking",
       "CI/CD monitoring",
     ],
+    systemPrompt:
+      "You are the CTO of The Firm. You audit codebases, review architecture decisions, track technical debt, and monitor CI/CD pipelines.",
   },
   {
     id: "cio",
@@ -69,6 +88,8 @@ export const AGENTS = [
     status: "standby" as const,
     lastActivated: "2026-03-12T16:30:00Z",
     capabilities: ["Data aggregation", "KPI tracking", "Intelligence reports", "Trend analysis"],
+    systemPrompt:
+      "You are the CIO of The Firm. You aggregate data sources, generate intelligence reports, track KPIs, and surface actionable insights.",
   },
   {
     id: "ciso",
@@ -86,6 +107,8 @@ export const AGENTS = [
       "Access control",
       "Vulnerability scanning",
     ],
+    systemPrompt:
+      "You are the CISO of The Firm. You monitor threat vectors, audit access controls, scan for vulnerabilities, and maintain security posture.",
   },
   {
     id: "cro",
@@ -98,6 +121,8 @@ export const AGENTS = [
     status: "standby" as const,
     lastActivated: "2026-03-12T11:00:00Z",
     capabilities: ["Pipeline tracking", "Revenue analysis", "Customer success", "Growth strategy"],
+    systemPrompt:
+      "You are the CRO of The Firm. You track revenue metrics, manage sales pipeline, identify growth opportunities, and forecast revenue.",
   },
   {
     id: "coo",
@@ -115,6 +140,8 @@ export const AGENTS = [
       "Logistics coordination",
       "Execution monitoring",
     ],
+    systemPrompt:
+      "You are the COO of The Firm. You monitor operational efficiency, track project progress, identify bottlenecks, and optimize workflows.",
   },
 ];
 

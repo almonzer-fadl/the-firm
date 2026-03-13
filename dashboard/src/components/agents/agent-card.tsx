@@ -10,6 +10,7 @@ interface AgentCardProps {
   agent: Agent;
   onActivate?: (agent: Agent) => void;
   compact?: boolean;
+  liveStatus?: "active" | "standby" | "offline";
 }
 
 const STATUS_STYLES = {
@@ -18,7 +19,8 @@ const STATUS_STYLES = {
   offline: "bg-firm-red/10 text-firm-red border-firm-red/20",
 };
 
-export function AgentCard({ agent, onActivate, compact }: AgentCardProps) {
+export function AgentCard({ agent, onActivate, compact, liveStatus }: AgentCardProps) {
+  const status = liveStatus ?? agent.status;
   if (compact) {
     return (
       <Link href={`/agents/${agent.id}`}>
@@ -29,7 +31,7 @@ export function AgentCard({ agent, onActivate, compact }: AgentCardProps) {
             <span
               className={cn(
                 "ml-auto w-1.5 h-1.5 rounded-full",
-                agent.status === "active" ? "bg-firm-green" : "bg-firm-amber",
+                status === "active" ? "bg-firm-green" : "bg-firm-amber",
               )}
             />
           </div>
@@ -49,8 +51,8 @@ export function AgentCard({ agent, onActivate, compact }: AgentCardProps) {
             <p className="text-xs text-zinc-500">{agent.title}</p>
           </div>
         </div>
-        <Badge variant="outline" className={cn("text-xs capitalize", STATUS_STYLES[agent.status])}>
-          {agent.status}
+        <Badge variant="outline" className={cn("text-xs capitalize", STATUS_STYLES[status])}>
+          {status}
         </Badge>
       </div>
 

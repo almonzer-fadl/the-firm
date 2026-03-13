@@ -1,148 +1,250 @@
 "use client";
 
-import { useState } from "react";
-import type { Agent } from "@/lib/agents";
-import { ActivateModal } from "@/components/agents/activate-modal";
-import { AgentCard } from "@/components/agents/agent-card";
-import { Badge } from "@/components/ui/badge";
-import { AGENTS, MOCK_ACTIVITY } from "@/lib/agents";
+import { Settings } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { AGENT_ICONS, JAZZ_EMOJI } from "@/lib/agent-icons";
+import { AGENTS } from "@/lib/agents";
 import { cn } from "@/lib/utils";
 
-const STAT_CARDS = [
-  { label: "Active Agents", value: "3", delta: "+0" },
-  { label: "Sessions Today", value: "4", delta: "+2" },
-  { label: "Memory Files", value: "12", delta: "+1" },
-  { label: "Uptime", value: "99.9%", delta: "30d" },
-];
+const CSUITE = AGENTS.filter((a) => a.id !== "jazz");
+const JAZZ = AGENTS.find((a) => a.id === "jazz")!;
 
-const ACTIVITY_COLORS: Record<string, string> = {
-  routing: "text-firm-platinum",
-  completion: "text-firm-green",
-  alert: "text-firm-red",
-  briefing: "text-firm-amber",
-  report: "text-zinc-400",
-  planning: "text-zinc-400",
-};
+export default function OrgChart() {
+  const router = useRouter();
+  const [liveStatuses, setLiveStatuses] = useState<
+    Record<string, "active" | "standby" | "offline">
+  >({});
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [lines, setLines] = useState<
+    Array<{ x1: number; y1: number; x2: number; y2: number; active: boolean }>
+  >([]);
 
-export default function HomePage() {
-  const [modalAgent, setModalAgent] = useState<Agent | null>(null);
-  const jazz = AGENTS.find((a) => a.id === "jazz")!;
-  const csuite = AGENTS.filter((a) => a.id !== "jazz");
-  const activeCount = AGENTS.filter((a) => a.status === "active").length;
+  useEffect(() => {
+    const fetch_ = async () => {
+      try {
+        const res = await fetch("/api/agent-status");
+        const data = (await res.json()) as { ok: boolean; statuses: Record<string, string> };
+        if (data.ok) {
+          setLiveStatuses(data.statuses as Record<string, "active" | "standby" | "offline">);
+        }
+      } catch {
+        /* ignore */
+      }
+    };
+    void fetch_();
+    const id = setInterval(() => void fetch_(), 15000);
+    return () => clearInterval(id);
+  }, []);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) {
+      return;
+    }
+    const update = () => {
+      const jazzEl = container.querySelector("[data-node='jazz']");
+      if (!jazzEl) {
+        return;
+      }
+      const jazzRect = jazzEl.getBoundingClientRect();
+      const cRect = container.getBoundingClientRect();
+      const jx = jazzRect.left + jazzRect.width / 2 - cRect.left;
+      const jy = jazzRect.bottom - cRect.top;
+      const newLines: typeof lines = [];
+      CSUITE.forEach((a) => {
+        const el = container.querySelector(`[data-node='${a.id}']`);
+        if (!el) {
+          return;
+        }
+        const r = el.getBoundingClientRect();
+        newLines.push({
+          x1: jx,
+          y1: jy,
+          x2: r.left + r.width / 2 - cRect.left,
+          y2: r.top - cRect.top,
+          active: liveStatuses[a.id] === "active",
+        });
+      });
+      setLines(newLines);
+    };
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+  }, [liveStatuses]);
+
+  const statusColor = (id: string) => {
+    const s = liveStatuses[id] ?? "standby";
+    return s === "active" ? "#4ADE80" : s === "offline" ? "#F87171" : "#6B7280";
+  };
+
+  // Jazz uses emoji
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex items-end justify-between">
-        <div>
-          <h1 className="font-mono text-3xl tracking-widest text-firm-ghost uppercase font-bold">
-            The Firm
-          </h1>
-          <p className="text-xs text-zinc-500 mt-1">
-            Executive Intelligence Dashboard &mdash; {activeCount} agents active
-          </p>
-        </div>
-        <Badge
-          variant="outline"
-          className="border-firm-green/30 text-firm-green bg-firm-green/5 font-mono text-xs"
-        >
-          OPERATIONAL
-        </Badge>
-      </div>
-
-      {/* Jazz Hero Card */}
-      <div className="border border-zinc-700 rounded-xl p-6 bg-zinc-950 relative overflow-hidden">
-        <div
-          className="absolute top-0 right-0 w-64 h-64 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none opacity-30"
-          style={{ background: "#00FF4110" }}
-        />
-        <div className="relative flex items-start gap-5">
-          <span className="text-5xl">{jazz.emoji}</span>
-          <div className="flex-1">
-            <div className="flex items-center gap-3 mb-1">
-              <h2 className="text-xl font-semibold text-firm-ghost">{jazz.name}</h2>
-              <span className="text-sm text-zinc-500">{jazz.title}</span>
-              <Badge
-                variant="outline"
-                className="border-firm-green/30 text-firm-green bg-firm-green/10 text-xs ml-auto"
-              >
-                ACTIVE
-              </Badge>
-            </div>
-            <p className="text-sm text-zinc-400 mb-3 max-w-2xl">{jazz.description}</p>
-            <div className="flex flex-wrap gap-2">
-              {jazz.capabilities.map((cap) => (
-                <span
-                  key={cap}
-                  className="text-xs px-2 py-0.5 rounded border border-zinc-700 text-zinc-400 bg-zinc-900"
-                >
-                  {cap}
-                </span>
-              ))}
-            </div>
-          </div>
+    <div className="h-screen bg-black flex flex-col overflow-auto">
+      {/* Top bar */}
+      <div className="flex items-center justify-between px-8 py-4 border-b border-zinc-900">
+        <span className="font-mono text-xs tracking-[0.3em] text-zinc-500 uppercase">The Firm</span>
+        <div className="flex items-center gap-4">
+          <span className="text-xs text-zinc-700 font-mono">
+            {Object.values(liveStatuses).filter((s) => s === "active").length} active
+          </span>
+          <button
+            onClick={() => router.push("/settings")}
+            className="text-zinc-600 hover:text-zinc-400 transition-colors"
+          >
+            <Settings size={15} />
+          </button>
         </div>
       </div>
 
-      {/* Stat Cards */}
-      <div className="grid grid-cols-4 gap-4">
-        {STAT_CARDS.map((stat) => (
-          <div key={stat.label} className="border border-zinc-800 rounded-lg p-4 bg-zinc-950">
-            <p className="text-xs text-zinc-500 mb-2 uppercase tracking-wider">{stat.label}</p>
-            <p className="text-2xl font-semibold text-firm-ghost font-mono">{stat.value}</p>
-            <p className="text-xs text-zinc-600 mt-1 font-mono">{stat.delta}</p>
-          </div>
-        ))}
-      </div>
+      {/* Org chart */}
+      <div ref={containerRef} className="relative flex-1 flex flex-col items-center pt-12 pb-16">
+        {/* SVG lines */}
+        <svg className="absolute inset-0 w-full h-full pointer-events-none z-0">
+          <defs>
+            <filter id="lineglow">
+              <feGaussianBlur stdDeviation="1.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          {lines.map((l, i) => {
+            const midY = (l.y1 + l.y2) / 2;
+            return (
+              <path
+                key={i}
+                d={`M ${l.x1} ${l.y1} C ${l.x1} ${midY}, ${l.x2} ${midY}, ${l.x2} ${l.y2}`}
+                fill="none"
+                stroke={l.active ? "#27272a" : "#18181b"}
+                strokeWidth={l.active ? "1.5" : "1"}
+                filter={l.active ? "url(#lineglow)" : undefined}
+              />
+            );
+          })}
+        </svg>
 
-      {/* Bottom: Agent Grid + Activity Feed */}
-      <div className="grid grid-cols-3 gap-6">
-        {/* Agent Grid */}
-        <div className="col-span-2">
-          <h3 className="text-xs uppercase tracking-widest text-zinc-500 mb-3 font-mono">
-            C-Suite Roster
-          </h3>
-          <div className="grid grid-cols-4 gap-2">
-            {csuite.map((agent) => (
-              <AgentCard key={agent.id} agent={agent} compact />
-            ))}
-          </div>
-        </div>
-
-        {/* Activity Feed */}
-        <div>
-          <h3 className="text-xs uppercase tracking-widest text-zinc-500 mb-3 font-mono">
-            Recent Activity
-          </h3>
-          <div className="space-y-1">
-            {MOCK_ACTIVITY.map((item) => (
+        {/* Jazz CEO */}
+        <div className="relative z-10 mb-20">
+          <button
+            data-node="jazz"
+            onClick={() => router.push("/agents/jazz")}
+            onMouseEnter={() => setHoveredId("jazz")}
+            onMouseLeave={() => setHoveredId(null)}
+            className={cn(
+              "group flex flex-col items-center gap-4 px-12 py-8 rounded-2xl border transition-all duration-300",
+              "bg-zinc-950 border-zinc-800 hover:border-zinc-600",
+              hoveredId === "jazz" && "shadow-[0_0_40px_rgba(192,192,192,0.08)] border-zinc-600",
+            )}
+          >
+            {/* Status ring */}
+            <div className="relative">
               <div
-                key={item.id}
-                className="border border-zinc-800 rounded-lg px-3 py-2.5 bg-zinc-950"
+                className="w-16 h-16 rounded-2xl flex items-center justify-center"
+                style={{ backgroundColor: "#C0C0C015", border: "1px solid #C0C0C030" }}
               >
-                <div className="flex items-center gap-2 mb-0.5">
+                <span className="text-3xl">{JAZZ_EMOJI}</span>
+              </div>
+              <span className="absolute -bottom-1 -right-1 flex h-3 w-3">
+                <span
+                  className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60"
+                  style={{ backgroundColor: statusColor("jazz") }}
+                />
+                <span
+                  className="relative inline-flex rounded-full h-3 w-3 border-2 border-black"
+                  style={{ backgroundColor: statusColor("jazz") }}
+                />
+              </span>
+            </div>
+            <div className="text-center">
+              <p className="text-base font-bold text-firm-ghost tracking-wide">{JAZZ.name}</p>
+              <p className="text-xs text-zinc-500 font-mono uppercase tracking-widest mt-0.5">
+                {JAZZ.title}
+              </p>
+            </div>
+          </button>
+        </div>
+
+        {/* C-Suite grid */}
+        <div className="relative z-10 grid grid-cols-4 gap-4 max-w-4xl w-full px-6">
+          {CSUITE.map((agent) => {
+            const { icon: Icon, color } = AGENT_ICONS[agent.id] ?? {
+              icon: Settings,
+              color: "#888",
+            };
+            const status = liveStatuses[agent.id] ?? "standby";
+            const isHovered = hoveredId === agent.id;
+
+            return (
+              <button
+                key={agent.id}
+                data-node={agent.id}
+                onClick={() => router.push(`/agents/${agent.id}`)}
+                onMouseEnter={() => setHoveredId(agent.id)}
+                onMouseLeave={() => setHoveredId(null)}
+                className={cn(
+                  "relative flex flex-col items-center gap-3 px-4 py-6 rounded-xl border transition-all duration-200",
+                  "bg-zinc-950 border-zinc-900 hover:border-zinc-700 hover:bg-zinc-900/50",
+                )}
+                style={
+                  isHovered ? { borderColor: color + "40", boxShadow: `0 0 20px ${color}08` } : {}
+                }
+              >
+                {/* Icon box */}
+                <div
+                  className="w-12 h-12 rounded-xl flex items-center justify-center transition-all"
+                  style={{
+                    backgroundColor: color + (isHovered ? "20" : "10"),
+                    border: `1px solid ${color}${isHovered ? "40" : "20"}`,
+                  }}
+                >
+                  <Icon size={22} style={{ color }} strokeWidth={1.5} />
+                </div>
+
+                <div className="text-center">
+                  <p className="text-sm font-semibold text-firm-ghost">{agent.name}</p>
+                  <p className="text-[10px] text-zinc-600 font-mono uppercase tracking-wider mt-0.5">
+                    {agent.title.replace("Chief ", "").replace(" Officer", "")}
+                  </p>
+                </div>
+
+                {/* Status */}
+                <div className="flex items-center gap-1.5">
+                  {status === "active" ? (
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span
+                        className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
+                        style={{ backgroundColor: color }}
+                      />
+                      <span
+                        className="relative inline-flex rounded-full h-1.5 w-1.5"
+                        style={{ backgroundColor: color }}
+                      />
+                    </span>
+                  ) : (
+                    <span className="h-1.5 w-1.5 rounded-full bg-zinc-700" />
+                  )}
                   <span
                     className={cn(
-                      "text-xs font-medium",
-                      ACTIVITY_COLORS[item.type] || "text-zinc-400",
+                      "text-[9px] font-mono uppercase tracking-widest",
+                      status === "active" ? "text-zinc-400" : "text-zinc-600",
                     )}
                   >
-                    {item.agent}
+                    {status}
                   </span>
-                  <span className="text-xs text-zinc-600 ml-auto">{item.time}</span>
                 </div>
-                <p className="text-xs text-zinc-400">{item.action}</p>
-              </div>
-            ))}
-          </div>
+              </button>
+            );
+          })}
         </div>
-      </div>
 
-      <ActivateModal
-        agent={modalAgent}
-        open={!!modalAgent}
-        onOpenChange={(open) => !open && setModalAgent(null)}
-      />
+        <p className="absolute bottom-5 text-[10px] text-zinc-800 font-mono tracking-widest uppercase">
+          Executive Intelligence Network
+        </p>
+      </div>
     </div>
   );
 }

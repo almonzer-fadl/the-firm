@@ -1,15 +1,12 @@
 "use client";
 
-import { Home, Users, Activity, Brain, Settings } from "lucide-react";
+import { Home, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Dashboard", icon: Home },
-  { href: "/agents", label: "Agents", icon: Users },
-  { href: "/sessions", label: "Sessions", icon: Activity },
-  { href: "/memory", label: "Memory", icon: Brain },
+  { href: "/", label: "C-Suite", icon: Home },
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
@@ -51,6 +48,24 @@ export function Sidebar() {
           );
         })}
       </nav>
+
+      {/* Jazz shortcut */}
+      <div className="px-3 pb-3 border-t border-zinc-800 pt-3">
+        <p className="text-xs text-zinc-600 font-mono px-3 mb-2 uppercase tracking-wider">CEO</p>
+        <Link
+          href="/agents/jazz"
+          className={cn(
+            "flex items-center gap-3 px-3 py-2.5 rounded text-sm transition-colors group",
+            pathname === "/agents/jazz"
+              ? "text-firm-ghost border-l-2 border-firm-green pl-[10px] bg-zinc-900"
+              : "text-zinc-400 hover:text-firm-ghost hover:bg-zinc-900",
+          )}
+        >
+          <span className="text-base">🎷</span>
+          <span className="text-sm">Jazz</span>
+          <span className="ml-auto w-1.5 h-1.5 rounded-full bg-firm-green" />
+        </Link>
+      </div>
 
       {/* Footer */}
       <div className="px-6 py-4 border-t border-zinc-800">

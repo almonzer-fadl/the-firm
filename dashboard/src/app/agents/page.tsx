@@ -1,7 +1,7 @@
 "use client";
 
 import { Search } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Agent } from "@/lib/agents";
 import { ActivateModal } from "@/components/agents/activate-modal";
 import { AgentCard } from "@/components/agents/agent-card";
@@ -16,12 +16,35 @@ export default function AgentsPage() {
   const [tab, setTab] = useState<Tab>("All");
   const [search, setSearch] = useState("");
   const [modalAgent, setModalAgent] = useState<Agent | null>(null);
+  const [liveStatuses, setLiveStatuses] = useState<
+    Record<string, "active" | "standby" | "offline">
+  >({});
+
+  useEffect(() => {
+    const fetchStatuses = async () => {
+      try {
+        const res = await fetch("/api/agent-status");
+        const data = (await res.json()) as { ok: boolean; statuses: Record<string, string> };
+        if (data.ok) {
+          setLiveStatuses(data.statuses as Record<string, "active" | "standby" | "offline">);
+        }
+      } catch {
+        /* keep existing */
+      }
+    };
+    void fetchStatuses();
+    const id = setInterval(() => void fetchStatuses(), 15000);
+    return () => clearInterval(id);
+  }, []);
+
+  const getStatus = (agent: Agent) => liveStatuses[agent.id] ?? agent.status;
 
   const filtered = AGENTS.filter((a) => {
+    const status = getStatus(a);
     const matchesTab =
       tab === "All" ||
-      (tab === "Active" && a.status === "active") ||
-      (tab === "Standby" && a.status === "standby");
+      (tab === "Active" && status === "active") ||
+      (tab === "Standby" && status === "standby");
     const matchesSearch =
       !search ||
       a.name.toLowerCase().includes(search.toLowerCase()) ||
@@ -43,7 +66,6 @@ export default function AgentsPage() {
 
       {/* Controls */}
       <div className="flex items-center gap-4">
-        {/* Tabs */}
         <div className="flex gap-1 border border-zinc-800 rounded-lg p-1 bg-zinc-950">
           {TABS.map((t) => (
             <button
@@ -59,7 +81,6 @@ export default function AgentsPage() {
           ))}
         </div>
 
-        {/* Search */}
         <div className="relative flex-1 max-w-xs">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500" size={14} />
           <Input
@@ -74,7 +95,12 @@ export default function AgentsPage() {
       {/* Grid */}
       <div className="grid grid-cols-4 gap-4">
         {filtered.map((agent) => (
-          <AgentCard key={agent.id} agent={agent} onActivate={setModalAgent} />
+          <AgentCard
+            key={agent.id}
+            agent={agent}
+            onActivate={setModalAgent}
+            liveStatus={liveStatuses[agent.id]}
+          />
         ))}
         {filtered.length === 0 && (
           <div className="col-span-4 text-center py-16 text-zinc-600 text-sm">

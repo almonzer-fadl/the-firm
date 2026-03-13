@@ -10,6 +10,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
+import { AGENT_SESSION_KEYS } from "@/lib/agents";
 import { sendMessageToJazz } from "@/lib/gateway";
 
 interface ActivateModalProps {
@@ -29,7 +30,8 @@ export function ActivateModal({ agent, open, onOpenChange }: ActivateModalProps)
     }
     setSending(true);
     setResult(null);
-    const ok = await sendMessageToJazz(`Activate ${agent.name} (${agent.title}): ${message}`);
+    const sessionKey = agent ? AGENT_SESSION_KEYS[agent.id] : undefined;
+    const ok = await sendMessageToJazz(`[${agent?.name ?? "Agent"} task] ${message}`, sessionKey);
     setSending(false);
     setResult(ok ? "success" : "error");
     if (ok) {
@@ -65,7 +67,7 @@ export function ActivateModal({ agent, open, onOpenChange }: ActivateModalProps)
           {result === "success" && <p className="text-xs text-firm-green">Message sent to Jazz.</p>}
           {result === "error" && (
             <p className="text-xs text-firm-red">
-              Gateway unavailable. Make sure the gateway is running at localhost:18789.
+              Could not reach Jazz. Make sure OpenClaw is running and try again.
             </p>
           )}
 
