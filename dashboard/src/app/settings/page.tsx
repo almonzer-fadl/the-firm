@@ -52,7 +52,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col h-screen" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       {/* Same top nav as agent pages */}
       <div className="flex items-center gap-0 border-b border-zinc-800 bg-black overflow-x-auto shrink-0 px-4">
         <Link
