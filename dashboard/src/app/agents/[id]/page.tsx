@@ -139,7 +139,7 @@ export default function AgentChatPage({ params }: { params: Promise<{ id: string
   const isJazzAgent = agent.id === "jazz";
 
   return (
-    <div className="flex flex-col h-screen">
+    <div className="flex flex-col h-screen" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       {/* Sub-nav: agent switcher */}
       <div className="flex items-center gap-0 border-b border-zinc-800 bg-black overflow-x-auto shrink-0 px-4">
         <Link
