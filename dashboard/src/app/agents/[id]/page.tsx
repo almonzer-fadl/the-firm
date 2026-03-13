@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Send, RefreshCw, Settings } from "lucide-react";
+import { ArrowLeft, Send, RefreshCw, Settings, Volume2, VolumeX } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useRouter } from "next/navigation";
@@ -65,6 +65,8 @@ export default function AgentChatPage({ params }: { params: Promise<{ id: string
   const [loading, setLoading] = useState(true);
   const [liveStatus, setLiveStatus] = useState<"active" | "standby" | "offline">("standby");
   const [showInfo, setShowInfo] = useState(false);
+  const [voiceEnabled, setVoiceEnabled] = useState(false);
+  const lastSpokenIdRef = useRef<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -95,6 +97,46 @@ export default function AgentChatPage({ params }: { params: Promise<{ id: string
     const id = setInterval(() => void fetchHistory(), 4000);
     return () => clearInterval(id);
   }, [fetchHistory]);
+
+  // Auto-play TTS when new agent message arrives (if voice enabled)
+  useEffect(() => {
+    if (!voiceEnabled || messages.length === 0) {
+      return;
+    }
+    const last = messages[messages.length - 1];
+    if (!last) {
+      return;
+    }
+    const isAgent = last.role === "assistant" || last.role === "agent";
+    if (!isAgent) {
+      return;
+    }
+    const msgId = last.id ?? String(last.timestamp ?? last.ts ?? "");
+    if (!msgId || msgId === lastSpokenIdRef.current) {
+      return;
+    }
+    lastSpokenIdRef.current = msgId;
+    const text = extractText(last.content);
+    if (!text.trim()) {
+      return;
+    }
+    void fetch("/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const audio = new Audio(url);
+        audio.addEventListener("ended", () => URL.revokeObjectURL(url));
+        void audio.play();
+      })
+      .catch(() => {});
+  }, [messages, voiceEnabled]);
 
   useEffect(() => {
     const fetch_ = async () => {
@@ -353,6 +395,24 @@ export default function AgentChatPage({ params }: { params: Promise<{ id: string
               <AgentIcon size={14} style={{ color: agentColor }} strokeWidth={1.5} />
             </button>
           )}
+
+          {/* Voice auto-play toggle */}
+          <button
+            onClick={() => setVoiceEnabled((v) => !v)}
+            className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-opacity"
+            style={{
+              backgroundColor: voiceEnabled ? agentColor + "20" : agentColor + "08",
+              border: `1px solid ${agentColor}${voiceEnabled ? "60" : "20"}`,
+              opacity: voiceEnabled ? 1 : 0.4,
+            }}
+            title={voiceEnabled ? "Voice on — tap to mute" : "Voice off — tap to enable"}
+          >
+            {voiceEnabled ? (
+              <Volume2 size={14} style={{ color: agentColor }} />
+            ) : (
+              <VolumeX size={14} style={{ color: agentColor }} />
+            )}
+          </button>
 
           <div className="flex-1 flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-2xl px-4 py-2.5 focus-within:border-zinc-600 transition-colors">
             {/* Working/idle indicator */}
