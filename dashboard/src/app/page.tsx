@@ -100,7 +100,10 @@ export default function OrgChart() {
       </div>
 
       {/* Org chart */}
-      <div ref={containerRef} className="relative flex-1 flex flex-col items-center pt-12 pb-16">
+      <div
+        ref={containerRef}
+        className="relative flex-1 flex flex-col items-center pt-8 sm:pt-12 pb-16"
+      >
         {/* SVG lines */}
         <svg className="absolute inset-0 w-full h-full pointer-events-none z-0">
           <defs>
@@ -128,7 +131,7 @@ export default function OrgChart() {
         </svg>
 
         {/* Jazz CEO */}
-        <div className="relative z-10 mb-20">
+        <div className="relative z-10 mb-12 sm:mb-20">
           <button
             data-node="jazz"
             onClick={() => router.push("/agents/jazz")}
@@ -169,7 +172,7 @@ export default function OrgChart() {
         </div>
 
         {/* C-Suite grid */}
-        <div className="relative z-10 grid grid-cols-4 gap-4 max-w-4xl w-full px-6">
+        <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 max-w-4xl w-full px-4 sm:px-6">
           {CSUITE.map((agent) => {
             const { icon: Icon, color } = AGENT_ICONS[agent.id] ?? {
               icon: Settings,

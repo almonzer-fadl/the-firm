@@ -31,12 +31,13 @@ export async function gatewayCall(
 
     ws.on("message", (raw) => {
       let data: Record<string, unknown>;
-      // eslint-disable-next-line @typescript-eslint/no-base-to-string
       try {
-        data = JSON.parse(Buffer.isBuffer(raw) ? raw.toString("utf8") : (raw as string)) as Record<
-          string,
-          unknown
-        >;
+        const rawStr = Buffer.isBuffer(raw)
+          ? raw.toString("utf8")
+          : Array.isArray(raw)
+            ? Buffer.concat(raw as Buffer[]).toString("utf8")
+            : (raw as unknown as string);
+        data = JSON.parse(rawStr) as Record<string, unknown>;
       } catch {
         return;
       }

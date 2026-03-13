@@ -196,7 +196,7 @@ export default function AgentChatPage({ params }: { params: Promise<{ id: string
       </div>
 
       {/* Chat area */}
-      <div className="flex-1 overflow-y-auto px-6 py-6 space-y-4">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 space-y-4">
         {/* Agent intro card — shown at top of empty chat */}
         {!loading && messages.length === 0 && (
           <div className="max-w-2xl mx-auto mt-8 space-y-5 text-center">
@@ -339,8 +339,8 @@ export default function AgentChatPage({ params }: { params: Promise<{ id: string
       </div>
 
       {/* Input bar */}
-      <div className="shrink-0 border-t border-zinc-800 bg-black px-6 py-4">
-        <div className="max-w-3xl mx-auto flex items-center gap-3">
+      <div className="shrink-0 border-t border-zinc-800 bg-black px-4 sm:px-6 py-3 sm:py-4 safe-bottom">
+        <div className="max-w-3xl mx-auto flex items-center gap-2">
           {/* Info toggle */}
           {messages.length > 0 && (
             <button
