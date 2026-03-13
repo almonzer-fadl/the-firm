@@ -82,7 +82,10 @@ export default function OrgChart() {
   // Jazz uses emoji
 
   return (
-    <div className="h-screen bg-black flex flex-col overflow-auto">
+    <div
+      className="h-screen bg-black flex flex-col overflow-auto"
+      style={{ paddingTop: "env(safe-area-inset-top)" }}
+    >
       {/* Top bar */}
       <div className="flex items-center justify-between px-8 py-4 border-b border-zinc-900">
         <span className="font-mono text-xs tracking-[0.3em] text-zinc-500 uppercase">The Firm</span>
