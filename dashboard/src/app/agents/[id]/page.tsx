@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { use, useCallback, useEffect, useRef, useState } from "react";
+import { VoiceButton } from "@/components/agents/voice-button";
 import { AGENT_ICONS, JAZZ_EMOJI } from "@/lib/agent-icons";
 import { AGENTS, AGENT_SESSION_KEYS } from "@/lib/agents";
 import { sendMessageToJazz } from "@/lib/gateway";
@@ -397,6 +398,14 @@ export default function AgentChatPage({ params }: { params: Promise<{ id: string
           >
             <Send size={15} />
           </button>
+
+          <VoiceButton
+            agentId={agent.id}
+            sessionKey={sessionKey}
+            agentColor={agentColor}
+            onTranscribed={(text) => setInput(text)}
+            onResponse={() => void fetchHistory()}
+          />
         </div>
 
         <p className="text-center text-[10px] text-zinc-700 font-mono mt-2">
